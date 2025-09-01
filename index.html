@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyOrganizer - Sistema de Organização de Estudos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Estilos mantidos intactos */
+        :root {
+            --color-primary: #54628C;
+            --color-secondary: #7C87A6;
+            --color-accent: #263F73;
+            --color-accent2: #732E1F;
+            --color-dark: #0D0D0D;
+            --color-light: #F2F2F2;
+            --color-white: #FFFFFF;
+            --color-success: #4CAF50;
+            --color-warning: #FF9800;
+            --color-danger: #F44336;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--color-light);
+            color: var(--color-dark);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            background-color: var(--color-dark);
+            color: var(--color-light);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: var(--color-primary);
+            color: var(--color-white);
+            padding: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-header h1 i {
+            color: var(--color-accent2);
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background-color: var(--color-accent);
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--color-secondary);
+        }
+
+        .header h2 {
+            font-size: 1.8rem;
+            color: var(--color-primary);
+        }
+
+        .dark-mode .header h2 {
+            color: var(--color-secondary);
+        }
+
+        .user-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--color-primary);
+        }
+
+        .dark-mode .theme-toggle {
+            color: var(--color-secondary);
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: var(--color-white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--color-accent);
+        }
+
+        .btn-secondary {
+            background-color: var(--color-secondary);
+            color: var(--color-white);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--color-primary);
+        }
+
+        .btn-danger {
+            background-color: var(--color-danger);
+            color: var(--color-white);
+        }
+
+        .btn-danger:hover {
+            background-color: #d32f2f;
+        }
+
+        .btn-success {
+            background-color: var(--color-success);
+            color: var(--color-white);
+        }
+
+        .btn-success:hover {
+            background-color: #388E3C;
+        }
+
+        /* Agenda View */
+        .view-container {
+            display: none;
+        }
+
+        .view-container.active {
+            display: block;
+        }
+
+        .view-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .view-option {
+            padding: 8px 15px;
+            background-color: var(--color-secondary);
+            color: var(--color-white);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .view-option.active {
+            background-color: var(--color-accent);
+        }
+
+        /* Task/Note Form */
+        .form-container {
+            background-color: var(--color-white);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .dark-mode .form-container {
+            background-color: #1a1a1a;
+            box-shadow: 0 2px 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .dark-mode .form-control {
+            background-color: #2a2a2a;
+            border-color: #444;
+            color: var(--color-light);
+        }
+
+        .priority-selectors {
+            display: flex;
+            gap: 10px;
+        }
+
+        .priority-selector {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .priority-selector.low {
+            background-color: rgba(76, 175, 80, 0.2);
+        }
+
+        .priority-selector.medium {
+            background-color: rgba(255, 152, 0, 0.2);
+        }
+
+        .priority-selector.high {
+            background-color: rgba(244, 67, 54, 0.2);
+        }
+
+        .priority-selector.selected {
+            font-weight: bold;
+            border-width: 2px;
+        }
+
+        .priority-selector.low.selected {
+            border-color: var(--color-success);
+        }
+
+        .priority-selector.medium.selected {
+            border-color: var(--color-warning);
+        }
+
+        .priority-selector.high.selected {
+            border-color: var(--color-danger);
+        }
+
+        /* Items List */
+        .items-container {
+            display: grid;
+            gap: 15px;
+        }
+
+        .month-section {
+            margin-bottom: 25px;
+        }
+
+        .month-header {
+            font-size: 1.3rem;
+            color: var(--color-primary);
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--color-secondary);
+        }
+
+        .dark-mode .month-header {
+            color: var(--color-secondary);
+        }
+
+        .item-card {
+            background-color: var(--color-white);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .dark-mode .item-card {
+            background-color: #1a1a1a;
+            box-shadow: 0 2px 5px rgba(255, 255, 255, 0.05);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .item-meta {
+            display: flex;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .dark-mode .item-meta {
+            color: #aaa;
+        }
+
+        .item-priority {
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .priority-high {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: var(--color-danger);
+        }
+
+        .priority-medium {
+            background-color: rgba(255, 152, 0, 0.2);
+            color: var(--color-warning);
+        }
+
+        .priority-low {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--color-success);
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .item-action {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--color-primary);
+            font-size: 1rem;
+        }
+
+        .dark-mode .item-action {
+            color: var(--color-secondary);
+        }
+
+        .item-content {
+            margin-top: 10px;
+        }
+
+        .item-tags {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .item-tag {
+            padding: 3px 8px;
+            background-color: var(--color-secondary);
+            color: var(--color-white);
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .importance-rating {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .rating-star {
+            color: #ddd;
+            cursor: pointer;
+        }
+
+        .rating-star.active {
+            color: gold;
+        }
+
+        /* Filtros */
+        .filters {
+            background-color: var(--color-white);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .dark-mode .filters {
+            background-color: #1a1a1a;
+            box-shadow: 0 2px 5px rgba(255, 255, 255, 0.05);
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        /* Botão de filtro de prioridade */
+        .filter-priority {
+            position: relative;
+            display: inline-block;
+        }
+
+        .priority-dropdown {
+            display: none;
+            position: absolute;
+            background-color: var(--color-white);
+            min-width: 160px;
+            max-height: 300px;
+            overflow-y: auto;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            border-radius: 5px;
+            margin-top: 5px;
+            padding: 10px;
+        }
+
+        .dark-mode .priority-dropdown {
+            background-color: #2a2a2a;
+            box-shadow: 0px 8px 16px 0px rgba(255,255,255,0.1);
+        }
+
+        .priority-dropdown.show {
+            display: block;
+        }
+
+        .priority-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .priority-option:hover {
+            background-color: var(--color-secondary);
+            color: var(--color-white);
+        }
+
+        .priority-option input {
+            margin-right: 8px;
+        }
+
+        .selected-priorities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .priority-tag {
+            padding: 5px 10px;
+            background-color: var(--color-primary);
+            color: var(--color-white);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .priority-tag i {
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        /* Botão de filtro de disciplinas */
+        .filter-subject-btn {
+            position: relative;
+            display: inline-block;
+        }
+
+        .subject-dropdown {
+            display: none;
+            position: absolute;
+            background-color: var(--color-white);
+            min-width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            border-radius: 5px;
+            margin-top: 5px;
+            padding: 10px;
+        }
+
+        .dark-mode .subject-dropdown {
+            background-color: #2a2a2a;
+            box-shadow: 0px 8px 16px 0px rgba(255,255,255,0.1);
+        }
+
+        .subject-dropdown.show {
+            display: block;
+        }
+
+        .subject-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .subject-option:hover {
+            background-color: var(--color-secondary);
+            color: var(--color-white);
+        }
+
+        .subject-option input {
+            margin-right: 8px;
+        }
+
+        .selected-subjects {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .subject-tag {
+            padding: 5px 10px;
+            background-color: var(--color-primary);
+            color: var(--color-white);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .subject-tag i {
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        /* Estatísticas */
+        .stats-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: end;
+        }
+
+        .stats-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stats-period {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stats-charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-container {
+            background-color: var(--color-white);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            height: 400px;
+        }
+
+        .dark-mode .chart-container {
+            background-color: #1a1a1a;
+            box-shadow: 0 2px 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--color-primary);
+            text-align: center;
+        }
+
+        .dark-mode .chart-title {
+            color: var(--color-secondary);
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                padding: 10px;
+            }
+            
+            .nav-items {
+                display: flex;
+                overflow-x: auto;
+                gap: 5px;
+            }
+            
+            .nav-item {
+                padding: 10px;
+                white-space: nowrap;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filter-group {
+                width: 100%;
+            }
+
+            .view-options {
+                flex-direction: column;
+            }
+
+            .stats-charts {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-period {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1><i class="fas fa-graduation-cap"></i> StudyOrganizer</h1>
+            </div>
+            <div class="nav-items">
+                <div class="nav-item active" data-view="agenda">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Agenda</span>
+                </div>
+                <div class="nav-item" data-view="notes">
+                    <i class="fas fa-sticky-note"></i>
+                    <span>Anotações</span>
+                </div>
+                <div class="nav-item" data-view="stats">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Estatísticas</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h2 id="current-view-title">Agenda de Estudos</h2>
+                <div class="user-actions">
+                    <button class="theme-toggle" id="theme-toggle">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button class="btn btn-primary" id="add-task-btn">
+                        <i class="fas fa-plus"></i> Nova Tarefa
+                    </button>
+                </div>
+            </div>
+
+            <!-- Agenda View -->
+            <div class="view-container active" id="agenda-view">
+                <div class="view-options">
+                    <button class="view-option active" data-agenda-view="daily">Diário</button>
+                    <button class="view-option" data-agenda-view="weekly">Semanal</button>
+                    <button class="view-option" data-agenda-view="monthly">Mensal</button>
+                    <button class="view-option" data-agenda-view="completed" style="background-color: var(--color-success);">
+                        <i class="fas fa-check-circle"></i> Concluídas
+                    </button>
+                    <button class="view-option" data-agenda-view="all" style="background-color: var(--color-accent2);">
+                        <i class="fas fa-list"></i> Todas as Tarefas
+                    </button>
+                </div>
+
+                <!-- Filtros para agenda -->
+                <div class="filters" id="agenda-filters">
+                    <div class="filter-group">
+                        <label for="priority-filter">Filtrar por Prioridade</label>
+                        <select class="form-control" id="priority-filter">
+                            <option value="all">Todas as Prioridades</option>
+                            <option value="high">Alta Prioridade</option>
+                            <option value="medium">Média Prioridade</option>
+                            <option value="low">Baixa Prioridade</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <button class="btn btn-secondary" id="apply-agenda-filters">Aplicar Filtros</button>
+                        <button class="btn" id="clear-agenda-filters">Limpar</button>
+                    </div>
+                </div>
+
+                <div class="form-container" id="task-form">
+                    <h3 id="task-form-title">Nova Tarefa de Estudo</h3>
+                    <input type="hidden" id="task-id">
+                    <div class="form-group">
+                        <label for="task-title">Título</label>
+                        <input type="text" class="form-control" id="task-title" placeholder="Ex: Estudar Cálculo">
+                    </div>
+                    <div class="form-group">
+                        <label for="task-description">Descrição</label>
+                        <textarea class="form-control" id="task-description" rows="3" placeholder="Detalhes do que será estudado"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-date">Data e Horário</label>
+                        <input type="datetime-local" class="form-control" id="task-date" min="">
+                    </div>
+                    <div class="form-group">
+                        <label for="task-subject">Disciplina</label>
+                        <input type="text" class="form-control" id="task-subject" placeholder="Ex: Matemática">
+                    </div>
+                    <div class="form-group">
+                        <label>Prioridade</label>
+                        <div class="priority-selectors">
+                            <div class="priority-selector low" data-priority="low">Baixa</div>
+                            <div class="priority-selector medium" data-priority="medium">Média</div>
+                            <div class="priority-selector high selected" data-priority="high">Alta</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="save-task">Salvar Tarefa</button>
+                    <button class="btn btn-danger" id="cancel-task-edit" style="display: none;">Cancelar Edição</button>
+                </div>
+
+                <div class="items-container" id="tasks-container">
+                    <!-- Tarefas serão inseridas aqui via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Notes View -->
+            <div class="view-container" id="notes-view">
+                <div class="view-options">
+                    <button class="view-option active" data-notes-sort="importance">Por Importância</button>
+                    <button class="view-option" data-notes-sort="date">Por Data</button>
+                </div>
+
+                <!-- Filtros para anotações -->
+                <div class="filters" id="notes-filters">
+                    <div class="filter-group">
+                        <label for="filter-title">Filtrar por Título</label>
+                        <input type="text" class="form-control" id="filter-title" placeholder="Digite o título...">
+                    </div>
+                    <div class="filter-group">
+                        <label>Filtrar por Disciplina</label>
+                        <div class="filter-subject-btn">
+                            <button class="btn btn-secondary" id="filter-subject-btn">
+                                <i class="fas fa-book"></i> Escolher Disciplinas
+                            </button>
+                            <div class="subject-dropdown" id="subject-dropdown">
+                                <!-- As disciplinas serão inseridas aqui via JavaScript -->
+                            </div>
+                        </div>
+                        <div class="selected-subjects" id="selected-subjects">
+                            <!-- Disciplinas selecionadas serão exibidas aqui -->
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-tags">Filtrar por Tag</label>
+                        <input type="text" class="form-control" id="filter-tags" placeholder="Digite uma tag...">
+                    </div>
+                    <div class="filter-group">
+                        <button class="btn btn-secondary" id="apply-filters">Aplicar Filtros</button>
+                        <button class="btn" id="clear-filters">Limpar</button>
+                    </div>
+                </div>
+
+                <div class="form-container" id="note-form">
+                    <h3 id="note-form-title">Nova Anotação</h3>
+                    <input type="hidden" id="note-id">
+                    <div class="form-group">
+                        <label for="note-title">Título</label>
+                        <input type="text" class="form-control" id="note-title" placeholder="Ex: Resumo de Derivadas">
+                    </div>
+                    <div class="form-group">
+                        <label for="note-content">Conteúdo Estudado</label>
+                        <textarea class="form-control" id="note-content" rows="5" placeholder="Escreva o conteúdo estudado aqui..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="note-date">Data do Estudo</label>
+                        <input type="date" class="form-control" id="note-date" min="">
+                    </div>
+                    <div class="form-group">
+                        <label for="note-subject">Disciplina</label>
+                        <input type="text" class="form-control" id="note-subject" placeholder="Ex: Matemática">
+                    </div>
+                    <div class="form-group">
+                        <label for="note-tags">Tags (separadas por vírgula)</label>
+                        <input type="text" class="form-control" id="note-tags" placeholder="Ex: Cálculo, Derivadas, Revisão">
+                    </div>
+                    <div class="form-group">
+                        <label>Importância (1-5)</label>
+                        <div class="importance-rating" id="note-rating">
+                            <span class="rating-star" data-rating="1">★</span>
+                            <span class="rating-star" data-rating="2">★</span>
+                            <span class="rating-star" data-rating="3">★</span>
+                            <span class="rating-star" data-rating="4">★</span>
+                            <span class="rating-star active" data-rating="5">★</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="save-note">Salvar Anotação</button>
+                    <button class="btn btn-danger" id="cancel-edit" style="display: none;">Cancelar</button>
+                </div>
+
+                <div class="items-container" id="notes-container">
+                    <!-- Anotações serão inseridas aqui via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Stats View -->
+            <div class="view-container" id="stats-view">
+                <h3>Estatísticas de Estudo</h3>
+                
+                <div class="stats-filters">
+                    <div class="filter-group">
+                        <label for="stats-period">Período</label>
+                        <select class="form-control" id="stats-period">
+                            <option value="day">Hoje</option>
+                            <option value="week">Esta Semana</option>
+                            <option value="month">Este Mês</option>
+                            <option value="year">Este Ano</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="stats-date">Data específica (opcional)</label>
+                        <input type="date" class="form-control" id="stats-date">
+                    </div>
+                    <div class="filter-group">
+                        <button class="btn btn-primary" id="apply-stats-filters">
+                            <i class="fas fa-filter"></i> Aplicar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-charts">
+                    <div class="chart-container">
+                        <div class="chart-title">Tarefas Concluídas vs Pendentes</div>
+                        <canvas id="completionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Distribuição de Tarefas</div>
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="stats-summary" style="margin-top: 20px;">
+                    <div class="form-container">
+                        <h4>Resumo</h4>
+                        <div id="stats-summary-content">
+                            <!-- O resumo será preenchido via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos da interface
+            const themeToggle = document.getElementById('theme-toggle');
+            const navItems = document.querySelectorAll('.nav-item');
+            const viewContainers = document.querySelectorAll('.view-container');
+            const currentViewTitle = document.getElementById('current-view-title');
+            const addTaskBtn = document.getElementById('add-task-btn');
+            const taskForm = document.getElementById('task-form');
+            const taskFormTitle = document.getElementById('task-form-title');
+            const taskIdInput = document.getElementById('task-id');
+            const cancelTaskEditBtn = document.getElementById('cancel-task-edit');
+            const noteForm = document.getElementById('note-form');
+            const noteFormTitle = document.getElementById('note-form-title');
+            const noteIdInput = document.getElementById('note-id');
+            const cancelEditBtn = document.getElementById('cancel-edit');
+            const tasksContainer = document.getElementById('tasks-container');
+            const notesContainer = document.getElementById('notes-container');
+            const taskDateInput = document.getElementById('task-date');
+            const noteDateInput = document.getElementById('note-date');
+            const noteRatingContainer = document.getElementById('note-rating');
+            const filterSubjectBtn = document.getElementById('filter-subject-btn');
+            const subjectDropdown = document.getElementById('subject-dropdown');
+            const selectedSubjectsContainer = document.getElementById('selected-subjects');
+            const agendaViewOptions = document.querySelectorAll('[data-agenda-view]');
+            
+            // Novos elementos para filtros de agenda
+            const priorityFilter = document.getElementById('priority-filter');
+            const applyAgendaFiltersBtn = document.getElementById('apply-agenda-filters');
+            const clearAgendaFiltersBtn = document.getElementById('clear-agenda-filters');
+            
+            // Elementos de ordenação
+            const notesSortOptions = document.querySelectorAll('[data-notes-sort]');
+            
+            // Elementos de filtro
+            const filterTitle = document.getElementById('filter-title');
+            const filterTags = document.getElementById('filter-tags');
+            const applyFiltersBtn = document.getElementById('apply-filters');
+            const clearFiltersBtn = document.getElementById('clear-filters');
+            
+            // Elementos de estatísticas
+            const statsPeriodSelect = document.getElementById('stats-period');
+            const statsDateInput = document.getElementById('stats-date');
+            const applyStatsFiltersBtn = document.getElementById('apply-stats-filters');
+            const statsSummaryContent = document.getElementById('stats-summary-content');
+            
+            // Dados de exemplo (em um sistema real, isso viria de um banco de dados)
+            let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            let notes = JSON.parse(localStorage.getItem('notes')) || [];
+            
+            // Filtros ativos
+            let activeFilters = {
+                title: '',
+                subjects: [],
+                tags: ''
+            };
+            
+            // Filtros de agenda ativos
+            let activeAgendaFilters = {
+                priority: 'all' // Inicialmente mostrar todas as prioridades
+            };
+            
+            // Ordenação atual
+            let currentSort = 'importance';
+            
+            // Visualização atual da agenda
+            let currentAgendaView = 'daily';
+            
+            // Gráficos
+            let completionChart = null;
+            let distributionChart = null;
+            
+            // Configurar a data mínima para o campo de data/hora (data e hora atual)
+            function setMinDateTime() {
+                const now = new Date();
+                // Ajustar para o fuso horário local e formatar para o input datetime-local
+                const timezoneOffset = now.getTimezoneOffset() * 60000; // offset em milissegundos
+                const localISOTime = new Date(now - timezoneOffset).toISOString().slice(0, 16);
+                taskDateInput.setAttribute('min', localISOTime);
+                
+                // Configurar a data mínima para o campo de data das anotações
+                const today = new Date().toISOString().split('T')[0];
+                noteDateInput.setAttribute('min', today);
+                
+                // Configurar a data padrão para o filtro de estatísticas
+                if (statsDateInput) {
+                    statsDateInput.value = today;
+                }
+            }
+            
+            // Atualizar a lista de disciplinas disponíveis para filtro
+            function updateSubjectsList() {
+                // Coletar todas as disciplinas únicas das anotações
+                const subjects = new Set();
+                notes.forEach(note => {
+                    if (note.subject && note.subject.trim() !== '') {
+                        subjects.add(note.subject);
+                    }
+                });
+                
+                // Ordenar as disciplinas alfabeticamente
+                const sortedSubjects = Array.from(subjects).sort();
+                
+                // Limpar o dropdown atual
+                subjectDropdown.innerHTML = '';
+                
+                // Adicionar as disciplinas ao dropdown
+                sortedSubjects.forEach(subject => {
+                    const option = document.createElement('div');
+                    option.className = 'subject-option';
+                    option.innerHTML = `
+                        <input type="checkbox" id="subject-${subject}" value="${subject}">
+                        <label for="subject-${subject}">${subject}</label>
+                    `;
+                    
+                    // Marcar como selecionado se já estiver nos filtros ativos
+                    if (activeFilters.subjects.includes(subject)) {
+                        option.querySelector('input').checked = true;
+                    }
+                    
+                    subjectDropdown.appendChild(option);
+                });
+                
+                // Atualizar as tags de disciplinas selecionadas
+                updateSelectedSubjectsTags();
+            }
+            
+            // Atualizar as tags de disciplinas selecionadas
+            function updateSelectedSubjectsTags() {
+                selectedSubjectsContainer.innerHTML = '';
+                
+                activeFilters.subjects.forEach(subject => {
+                    const tag = document.createElement('div');
+                    tag.className = 'subject-tag';
+                    tag.innerHTML = `
+                        ${subject}
+                        <i class="fas fa-times" data-subject="${subject}"></i>
+                    `;
+                    selectedSubjectsContainer.appendChild(tag);
+                });
+                
+                // Adicionar event listeners para remover disciplinas
+                document.querySelectorAll('.subject-tag i').forEach(icon => {
+                    icon.addEventListener('click', function() {
+                        const subject = this.getAttribute('data-subject');
+                        activeFilters.subjects = activeFilters.subjects.filter(s => s !== subject);
+                        updateSubjectsList();
+                    });
+                });
+            }
+            
+            // Obter o primeiro dia da semana (segunda-feira)
+            function getFirstDayOfWeek(date) {
+                const day = date.getDay(); // 0-6 (domingo a sábado)
+                const diff = date.getDate() - day + (day === 0 ? -6 : 1); // Ajuste para segunda-feira como primeiro dia
+                return new Date(date.setDate(diff));
+            }
+            
+            // Obter o último dia da semana (domingo)
+            function getLastDayOfWeek(date) {
+                const firstDay = getFirstDayOfWeek(new Date(date));
+                const lastDay = new Date(firstDay);
+                lastDay.setDate(firstDay.getDate() + 6);
+                return lastDay;
+            }
+            
+            // Formatar data para exibição
+            function formatDate(date) {
+                return new Date(date).toLocaleDateString('pt-BR');
+            }
+            
+            // Formatar nome do mês
+            function getMonthName(date) {
+                const months = [
+                    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+                ];
+                return months[date.getMonth()];
+            }
+            
+            // Calcular a diferença em dias entre duas datas (valor absoluto)
+            function getDaysDifference(date1, date2) {
+                const oneDay = 24 * 60 * 60 * 1000; // horas * minutos * segundos * milissegundos
+                const firstDate = new Date(date1);
+                const secondDate = new Date(date2);
+                
+                // Zerar as horas para comparar apenas as datas
+                firstDate.setHours(0, 0, 0, 0);
+                secondDate.setHours(0, 0, 0, 0);
+                
+                return Math.round(Math.abs((firstDate - secondDate) / oneDay));
+            }
+            
+            // Obter o primeiro dia do mês
+            function getFirstDayOfMonth(date) {
+                return new Date(date.getFullYear(), date.getMonth(), 1);
+            }
+            
+            // Obter o último dia do mês
+            function getLastDayOfMonth(date) {
+                return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+            }
+            
+            // Obter o primeiro dia do ano
+            function getFirstDayOfYear(date) {
+                return new Date(date.getFullYear(), 0, 1);
+            }
+            
+            // Obter o último dia do ano
+            function getLastDayOfYear(date) {
+                return new Date(date.getFullYear(), 11, 31);
+            }
+            
+            // Filtrar tarefas por período
+            function filterTasksByPeriod(period, specificDate = null) {
+                let startDate, endDate;
+                const now = specificDate ? new Date(specificDate) : new Date();
+                
+                switch(period) {
+                    case 'day':
+                        startDate = new Date(now);
+                        startDate.setHours(0, 0, 0, 0);
+                        endDate = new Date(now);
+                        endDate.setHours(23, 59, 59, 999);
+                        break;
+                    case 'week':
+                        startDate = getFirstDayOfWeek(new Date(now));
+                        startDate.setHours(0, 0, 0, 0);
+                        endDate = getLastDayOfWeek(new Date(now));
+                        endDate.setHours(23, 59, 59, 999);
+                        break;
+                    case 'month':
+                        startDate = getFirstDayOfMonth(new Date(now));
+                        startDate.setHours(0, 0, 0, 0);
+                        endDate = getLastDayOfMonth(new Date(now));
+                        endDate.setHours(23, 59, 59, 999);
+                        break;
+                    case 'year':
+                        startDate = getFirstDayOfYear(new Date(now));
+                        startDate.setHours(0, 0, 0, 0);
+                        endDate = getLastDayOfYear(new Date(now));
+                        endDate.setHours(23, 59, 59, 999);
+                        break;
+                    default:
+                        return tasks;
+                }
+                
+                return tasks.filter(task => {
+                    const taskDate = new Date(task.dateTime);
+                    return taskDate >= startDate && taskDate <= endDate;
+                });
+            }
+            
+            // Renderizar estatísticas
+            function renderStats() {
+                const period = statsPeriodSelect.value;
+                const specificDate = statsDateInput.value;
+                
+                // Filtrar tarefas pelo período selecionado
+                const filteredTasks = filterTasksByPeriod(period, specificDate);
+                
+                // Calcular totais
+                const totalTasks = filteredTasks.length;
+                const completedTasks = filteredTasks.filter(task => task.completed).length;
+                const pendingTasks = totalTasks - completedTasks;
+                
+                // Calcular porcentagens
+                const completedPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                const pendingPercentage = totalTasks > 0 ? Math.round((pendingTasks / totalTasks) * 100) : 0;
+                
+                // Atualizar resumo
+                let periodText = '';
+                switch(period) {
+                    case 'day':
+                        periodText = 'hoje';
+                        break;
+                    case 'week':
+                        periodText = 'esta semana';
+                        break;
+                    case 'month':
+                        periodText = 'este mês';
+                        break;
+                    case 'year':
+                        periodText = 'este ano';
+                        break;
+                }
+                
+                statsSummaryContent.innerHTML = `
+                    <p>No período selecionado (${periodText}):</p>
+                    <ul>
+                        <li>Total de tarefas: <strong>${totalTasks}</strong></li>
+                        <li>Tarefas concluídas: <strong>${completedTasks}</strong> (${completedPercentage}%)</li>
+                        <li>Tarefas pendentes: <strong>${pendingTasks}</strong> (${pendingPercentage}%)</li>
+                    </ul>
+                    ${totalTasks === 0 ? '<p>Nenhuna tarefa encontrada para o período selecionado.</p>' : ''}
+                `;
+                
+                // Destruir gráficos existentes
+                if (completionChart) {
+                    completionChart.destroy();
+                }
+                if (distributionChart) {
+                    distributionChart.destroy();
+                }
+                
+                // Criar gráfico de conclusão
+                const completionCtx = document.getElementById('completionChart').getContext('2d');
+                completionChart = new Chart(completionCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Concluídas', 'Pendentes'],
+                        datasets: [{
+                            label: 'Quantidade de Tarefas',
+                            data: [completedTasks, pendingTasks],
+                            backgroundColor: [
+                                'rgba(76, 175, 80, 0.7)',
+                                'rgba(244, 67, 54, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(76, 175, 80, 1)',
+                                'rgba(244, 67, 54, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Criar gráfico de distribuição
+                const distributionCtx = document.getElementById('distributionChart').getContext('2d');
+                distributionChart = new Chart(distributionCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Concluídas', 'Pendentes'],
+                        datasets: [{
+                            data: [completedTasks, pendingTasks],
+                            backgroundColor: [
+                                'rgba(76, 175, 80, 0.7)',
+                                'rgba(244, 67, 54, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(76, 175, 80, 1)',
+                                'rgba(244, 67, 54, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Inicializar a data mínima
+            setMinDateTime();
+            
+            // Alternar modo escuro/claro
+            themeToggle.addEventListener('click', function() {
+                document.body.classList.toggle('dark-mode');
+                if (document.body.classList.contains('dark-mode')) {
+                    themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+                    localStorage.setItem('theme', 'light');
+                }
+                
+                // Recriar gráficos ao alternar o tema para garantir cores adequadas
+                if (document.getElementById('stats-view').classList.contains('active')) {
+                    renderStats();
+                }
+            });
+            
+            // Verificar tema salvo
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+            
+            // Mostrar/ocultar dropdown de disciplinas
+            filterSubjectBtn.addEventListener('click', function() {
+                subjectDropdown.classList.toggle('show');
+            });
+            
+            // Fechar dropdown ao clicar fora dele
+            window.addEventListener('click', function(event) {
+                if (!event.target.matches('#filter-subject-btn') && 
+                    !event.target.matches('#filter-subject-btn *')) {
+                    if (subjectDropdown.classList.contains('show')) {
+                        subjectDropdown.classList.remove('show');
+                        
+                        // Atualizar filtros com as disciplinas selecionadas
+                        const selected = [];
+                        subjectDropdown.querySelectorAll('input:checked').forEach(checkbox => {
+                            selected.push(checkbox.value);
+                        });
+                        activeFilters.subjects = selected;
+                        updateSelectedSubjectsTags();
+                    }
+                }
+            });
+            
+            // Aplicar filtros de agenda
+            applyAgendaFiltersBtn.addEventListener('click', function() {
+                activeAgendaFilters.priority = priorityFilter.value;
+                renderTasks();
+            });
+            
+            // Limpar filtros de agenda
+            clearAgendaFiltersBtn.addEventListener('click', function() {
+                // Resetar para mostrar todas as prioridades
+                priorityFilter.value = 'all';
+                activeAgendaFilters.priority = 'all';
+                renderTasks();
+            });
+            
+            // Opções de visualização da agenda
+            agendaViewOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    agendaViewOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    currentAgendaView = this.getAttribute('data-agenda-view');
+                    renderTasks();
+                });
+            });
+            
+            // Aplicar filtros de estatísticas
+            if (applyStatsFiltersBtn) {
+                applyStatsFiltersBtn.addEventListener('click', function() {
+                    renderStats();
+                });
+            }
+            
+            // Navegação entre views
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const view = this.getAttribute('data-view');
+                    
+                    // Atualizar navegação
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Atualizar view
+                    viewContainers.forEach(container => container.classList.remove('active'));
+                    document.getElementById(`${view}-view`).classList.add('active');
+                    
+                    // Atualizar título
+                    const titles = {
+                        'agenda': 'Agenda de Estudos',
+                        'notes': 'Anotações',
+                        'stats': 'Estatísticas'
+                    };
+                    currentViewTitle.textContent = titles[view];
+                    
+                    // Atualizar botão de ação principal
+                    if (view === 'agenda') {
+                        addTaskBtn.style.display = 'block';
+                        addTaskBtn.innerHTML = '<i class="fas fa-plus"></i> Nova Tarefa';
+                    } else if (view === 'notes') {
+                        addTaskBtn.style.display = 'block';
+                        addTaskBtn.innerHTML = '<i class="fas fa-plus"></i> Nova Anotação';
+                        // Atualizar a lista de disciplinas quando a view de anotações for aberta
+                        updateSubjectsList();
+                    } else if (view === 'stats') {
+                        addTaskBtn.style.display = 'none';
+                        // Renderizar estatísticas quando a view for aberta
+                        renderStats();
+                    }
+                });
+            });
+            
+            // Mostrar/ocultar formulário de tarefa
+            addTaskBtn.addEventListener('click', function() {
+                const currentView = document.querySelector('.view-container.active').id;
+                
+                if (currentView === 'agenda-view') {
+                    if (taskForm.style.display === 'none') {
+                        taskForm.style.display = 'block';
+                        // Atualizar a data mínima sempre que abrir o formulário
+                        setMinDateTime();
+                    } else {
+                        taskForm.style.display = 'none';
+                    }
+                } else if (currentView === 'notes-view') {
+                    if (noteForm.style.display === 'none') {
+                        noteForm.style.display = 'block';
+                        // Atualizar a data mínima sempre que abrir o formulário
+                        setMinDateTime();
+                    } else {
+                        noteForm.style.display = 'none';
+                    }
+                }
+            });
+            
+            // Inicialmente ocultar formulários
+            taskForm.style.display = 'none';
+            noteForm.style.display = 'none';
+            
+            // Seleção de prioridade
+            const prioritySelectors = document.querySelectorAll('.priority-selector');
+            prioritySelectors.forEach(selector => {
+                selector.addEventListener('click', function() {
+                    prioritySelectors.forEach(s => s.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+            
+            // Classificação por estrelas
+            const ratingStars = document.querySelectorAll('.rating-star');
+            ratingStars.forEach(star => {
+                star.addEventListener('click', function() {
+                    const rating = parseInt(this.getAttribute('data-rating'));
+                    const stars = this.parentElement.querySelectorAll('.rating-star');
+                    
+                    stars.forEach(s => s.classList.remove('active'));
+                    
+                    for (let i = 0; i < rating; i++) {
+                        stars[i].classList.add('active');
+                    }
+                });
+            });
+            
+            // Opções de ordenação para anotações
+            notesSortOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    notesSortOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    currentSort = this.getAttribute('data-notes-sort');
+                    renderNotes();
+                });
+            });
+            
+            // Aplicar filtros
+            applyFiltersBtn.addEventListener('click', function() {
+                activeFilters = {
+                    title: filterTitle.value.toLowerCase(),
+                    subjects: activeFilters.subjects,
+                    tags: filterTags.value.toLowerCase()
+                };
+                renderNotes();
+            });
+            
+            // Limpar filtros
+            clearFiltersBtn.addEventListener('click', function() {
+                filterTitle.value = '';
+                filterTags.value = '';
+                activeFilters = {
+                    title: '',
+                    subjects: [],
+                    tags: ''
+                };
+                updateSubjectsList();
+                renderNotes();
+            });
+            
+            // Cancelar edição de tarefa
+            cancelTaskEditBtn.addEventListener('click', function() {
+                clearTaskForm();
+                taskFormTitle.textContent = 'Nova Tarefa de Estudo';
+                taskIdInput.value = '';
+                cancelTaskEditBtn.style.display = 'none';
+            });
+            
+            // Cancelar edição de anotação
+            cancelEditBtn.addEventListener('click', function() {
+                clearNoteForm();
+                noteFormTitle.textContent = 'Nova Anotação';
+                noteIdInput.value = '';
+                cancelEditBtn.style.display = 'none';
+            });
+            
+            // Função para limpar o formulário de tarefas
+            function clearTaskForm() {
+                document.getElementById('task-title').value = '';
+                document.getElementById('task-description').value = '';
+                document.getElementById('task-date').value = '';
+                document.getElementById('task-subject').value = '';
+                
+                // Resetar a prioridade para "Alta"
+                prioritySelectors.forEach(s => s.classList.remove('selected'));
+                document.querySelector('.priority-selector.high').classList.add('selected');
+            }
+            
+            // Função para preencher o formulário de tarefas com dados existentes
+            function fillTaskForm(task) {
+                document.getElementById('task-title').value = task.title;
+                document.getElementById('task-description').value = task.description;
+                
+                // Formatar a data para o input datetime-local
+                const date = new Date(task.dateTime);
+                const timezoneOffset = date.getTimezoneOffset() * 60000;
+                const localISOTime = new Date(date - timezoneOffset).toISOString().slice(0, 16);
+                document.getElementById('task-date').value = localISOTime;
+                
+                document.getElementById('task-subject').value = task.subject;
+                
+                // Definir a prioridade correta
+                prioritySelectors.forEach(s => s.classList.remove('selected'));
+                document.querySelector(`.priority-selector.${task.priority}`).classList.add('selected');
+                
+                // Definir o ID da tarefa
+                taskIdInput.value = task.id;
+                
+                // Alterar o formulário para modo de edição
+                taskFormTitle.textContent = 'Editar Tarefa';
+                taskForm.style.display = 'block';
+                cancelTaskEditBtn.style.display = 'inline-block';
+                
+                // Rolar para o formulário
+                taskForm.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            // Função para limpar o formulário de anotações
+            function clearNoteForm() {
+                document.getElementById('note-title').value = '';
+                document.getElementById('note-content').value = '';
+                document.getElementById('note-date').value = '';
+                document.getElementById('note-subject').value = '';
+                document.getElementById('note-tags').value = '';
+                noteIdInput.value = '';
+                
+                // Resetar estrelas para 5
+                const stars = noteRatingContainer.querySelectorAll('.rating-star');
+                stars.forEach((star, index) => {
+                    if (index < 5) star.classList.add('active');
+                    else star.classList.remove('active');
+                });
+            }
+            
+            // Salvar tarefa
+            document.getElementById('save-task').addEventListener('click', function() {
+                const title = document.getElementById('task-title').value;
+                const description = document.getElementById('task-description').value;
+                const dateTime = document.getElementById('task-date').value;
+                const subject = document.getElementById('task-subject').value;
+                const priority = document.querySelector('.priority-selector.selected').getAttribute('data-priority');
+                const id = taskIdInput.value;
+                
+                // Validar se a data/hora selecionada é anterior à data/hora atual
+                if (dateTime) {
+                    const selectedDateTime = new Date(dateTime);
+                    const now = new Date();
+                    
+                    if (selectedDateTime < now) {
+                        showNotification('Não é possível selecionar uma data/hora anterior à atual!', 'error');
+                        return;
+                    }
+                }
+                
+                if (title && dateTime) {
+                    let taskData = {
+                        title,
+                        description,
+                        dateTime,
+                        subject,
+                        priority,
+                        completed: false
+                    };
+                    
+                    if (id) {
+                        // Editar tarefa existente
+                        const index = tasks.findIndex(task => task.id === parseInt(id));
+                        if (index !== -1) {
+                            taskData.id = parseInt(id);
+                            taskData.completed = tasks[index].completed; // Manter o status de conclusão
+                            tasks[index] = taskData;
+                            showNotification('Tarefa atualizada com sucesso!', 'success');
+                        }
+                    } else {
+                        // Nova tarefa
+                        taskData.id = Date.now();
+                        taskData.completed = false;
+                        tasks.push(taskData);
+                        showNotification('Tarefa salva com sucesso!', 'success');
+                    }
+                    
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                    renderTasks();
+                    
+                    // Limpar formulário
+                    clearTaskForm();
+                    taskForm.style.display = 'none';
+                    taskFormTitle.textContent = 'Nova Tarefa de Estudo';
+                    cancelTaskEditBtn.style.display = 'none';
+                } else {
+                    showNotification('Preencha pelo menos o título e a data/horário!', 'error');
+                }
+            });
+            
+            // Salvar anotação
+            document.getElementById('save-note').addEventListener('click', function() {
+                const title = document.getElementById('note-title').value;
+                const content = document.getElementById('note-content').value;
+                const date = document.getElementById('note-date').value;
+                const subject = document.getElementById('note-subject').value;
+                const tags = document.getElementById('note-tags').value;
+                const id = noteIdInput.value;
+                
+                // Validar se a data selecionada é anterior à data atual
+                if (date) {
+                    const selectedDate = new Date(date);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0); // Zerar horas para comparar apenas a data
+                    
+                    if (selectedDate < today) {
+                        showNotification('Não é possível selecionar uma data anterior à atual!', 'error');
+                        return;
+                    }
+                }
+                
+                // Calcular classificação (contar estrelas ativas)
+                let rating = 0;
+                document.querySelectorAll('#note-rating .rating-star.active').forEach(() => rating++);
+                
+                if (title && content && date && subject) {
+                    let noteData = {
+                        title,
+                        content,
+                        date,
+                        subject,
+                        tags: tags.split(',').map(tag => tag.trim()),
+                        rating,
+                        created: new Date().toISOString()
+                    };
+                    
+                    if (id) {
+                        // Editar anotação existente
+                        const index = notes.findIndex(note => note.id === parseInt(id));
+                        if (index !== -1) {
+                            noteData.id = parseInt(id);
+                            noteData.created = notes[index].created; // Manter a data de criação original
+                            notes[index] = noteData;
+                            showNotification('Anotação atualizada com sucesso!', 'success');
+                        }
+                    } else {
+                        // Nova anotação
+                        noteData.id = Date.now();
+                        notes.push(noteData);
+                        showNotification('Anotação salva com sucesso!', 'success');
+                    }
+                    
+                    localStorage.setItem('notes', JSON.stringify(notes));
+                    renderNotes();
+                    updateSubjectsList(); // Atualizar a lista de disciplinas
+                    
+                    // Limpar formulário
+                    clearNoteForm();
+                    noteForm.style.display = 'none';
+                    noteFormTitle.textContent = 'Nova Anotação';
+                    cancelEditBtn.style.display = 'none';
+                } else {
+                    showNotification('Preencha pelo menos o título, conteúdo, data e disciplina!', 'error');
+                }
+            });
+            
+            // Função para mostrar notificações
+            function showNotification(message, type) {
+                // Criar elemento de notificação
+                const notification = document.createElement('div');
+                notification.textContent = message;
+                notification.style.position = 'fixed';
+                notification.style.top = '20px';
+                notification.style.right = '20px';
+                notification.style.padding = '10px 20px';
+                notification.style.borderRadius = '5px';
+                notification.style.color = 'white';
+                notification.style.zIndex = '1000';
+                notification.style.boxShadow = '0 2px 10px rgba(0,0,0,0.2)';
+                
+                if (type === 'success') {
+                    notification.style.backgroundColor = '#4CAF50';
+                } else if (type === 'error') {
+                    notification.style.backgroundColor = '#F44336';
+                }
+                
+                // Adicionar notificação ao documento
+                document.body.appendChild(notification);
+                
+                // Remover notificação após 3 segundos
+                setTimeout(() => {
+                    notification.style.opacity = '0';
+                    notification.style.transition = 'opacity 0.5s';
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 500);
+                }, 3000);
+            }
+            
+            // Renderizar tarefas com base na visualização selecionada
+            function renderTasks() {
+                tasksContainer.innerHTML = '';
+                
+                if (tasks.length === 0) {
+                    tasksContainer.innerHTML = '<p>Nenhuma tarefa cadastrada. Clique em "Nova Tarefa" para começar.</p>';
+                    return;
+                }
+                
+                // Ordenar tarefas por data
+                tasks.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+                
+                let filteredTasks = [];
+                
+                // Filtrar tarefas com base na visualização selecionada
+                switch(currentAgendaView) {
+                    case 'daily':
+                        // Mostrar tarefas do dia atual (concluídas e não concluídas)
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const tomorrow = new Date(today);
+                        tomorrow.setDate(tomorrow.getDate() + 1);
+                        
+                        filteredTasks = tasks.filter(task => {
+                            const taskDate = new Date(task.dateTime);
+                            return taskDate >= today && 
+                                   taskDate < tomorrow;
+                        });
+                        break;
+                        
+                    case 'weekly':
+                        // Mostrar tarefas da semana atual (concluídas e não concluídas)
+                        const now = new Date();
+                        const firstDayOfWeek = getFirstDayOfWeek(new Date(now));
+                        firstDayOfWeek.setHours(0, 0, 0, 0);
+                        const lastDayOfWeek = getLastDayOfWeek(new Date(now));
+                        lastDayOfWeek.setHours(23, 59, 59, 999);
+                        
+                        filteredTasks = tasks.filter(task => {
+                            const taskDate = new Date(task.dateTime);
+                            return taskDate >= firstDayOfWeek && 
+                                   taskDate <= lastDayOfWeek;
+                        });
+                        break;
+                        
+                    case 'monthly':
+                        // Mostrar todas as tarefas (concluídas e não concluídas), agrupadas por mês
+                        filteredTasks = tasks;
+                        
+                        // Agrupar tarefas por mês/ano
+                        const tasksByMonth = {};
+                        filteredTasks.forEach(task => {
+                            const taskDate = new Date(task.dateTime);
+                            const monthYear = `${taskDate.getMonth()}-${taskDate.getFullYear()}`;
+                            
+                            if (!tasksByMonth[monthYear]) {
+                                tasksByMonth[monthYear] = [];
+                            }
+                            
+                            tasksByMonth[monthYear].push(task);
+                        });
+                        
+                        // Renderizar tarefas agrupadas por mês
+                        Object.keys(tasksByMonth).sort().reverse().forEach(monthYear => {
+                            const [month, year] = monthYear.split('-');
+                            const monthDate = new Date(year, month);
+                            
+                            const monthSection = document.createElement('div');
+                            monthSection.className = 'month-section';
+                            
+                            const monthHeader = document.createElement('h3');
+                            monthHeader.className = 'month-header';
+                            monthHeader.textContent = `${getMonthName(monthDate)} de ${year}`;
+                            
+                            monthSection.appendChild(monthHeader);
+                            
+                            const monthTasksContainer = document.createElement('div');
+                            monthTasksContainer.className = 'items-container';
+                            
+                            tasksByMonth[monthYear].forEach(task => {
+                                monthTasksContainer.appendChild(createTaskElement(task));
+                            });
+                            
+                            monthSection.appendChild(monthTasksContainer);
+                            tasksContainer.appendChild(monthSection);
+                        });
+                        
+                        return;
+                        
+                    case 'completed':
+                        // Mostrar todas as tarefas concluídas
+                        filteredTasks = tasks.filter(task => task.completed);
+                        break;
+                        
+                    case 'all':
+                        // Mostrar todas as tarefas, independentemente de status ou período
+                        filteredTasks = tasks;
+                        break;
+                }
+                
+                // Aplicar filtro de prioridade a todas as tarefas (concluídas e não concluídas)
+                if (activeAgendaFilters.priority !== 'all') {
+                    filteredTasks = filteredTasks.filter(task => task.priority === activeAgendaFilters.priority);
+                }
+                
+                if (filteredTasks.length === 0) {
+                    let message = '';
+                    switch(currentAgendaView) {
+                        case 'daily':
+                            message = 'Nenhuma tarefa para hoje. Aproveite para descansar ou adicionar novas tarefas!';
+                            break;
+                        case 'weekly':
+                            message = 'Nenhuma tarefa para esta semana. Que tal planejar seus estudos?';
+                            break;
+                        case 'monthly':
+                            message = 'Nenhuma tarefa para exibir.';
+                            break;
+                        case 'completed':
+                            message = 'Nenhuma tarefa concluída ainda. Continue se esforçando!';
+                            break;
+                        case 'all':
+                            message = 'Nenhuma tarefa cadastrada. Clique em "Nova Tarefa" para começar.';
+                            break;
+                    }
+                    tasksContainer.innerHTML = `<p>${message}</p>`;
+                    return;
+                }
+                
+                // Para a visualização "all", agrupar por mês/ano
+                if (currentAgendaView === 'all') {
+                    // Agrupar tarefas por mês/ano
+                    const tasksByMonth = {};
+                    filteredTasks.forEach(task => {
+                        const taskDate = new Date(task.dateTime);
+                        const monthYear = `${taskDate.getMonth()}-${taskDate.getFullYear()}`;
+                        
+                        if (!tasksByMonth[monthYear]) {
+                            tasksByMonth[monthYear] = [];
+                        }
+                        
+                        tasksByMonth[monthYear].push(task);
+                    });
+                    
+                    // Renderizar tarefas agrupadas por mês
+                    Object.keys(tasksByMonth).sort().reverse().forEach(monthYear => {
+                        const [month, year] = monthYear.split('-');
+                        const monthDate = new Date(year, month);
+                        
+                        const monthSection = document.createElement('div');
+                        monthSection.className = 'month-section';
+                        
+                        const monthHeader = document.createElement('h3');
+                        monthHeader.className = 'month-header';
+                        monthHeader.textContent = `${getMonthName(monthDate)} de ${year}`;
+                        
+                        monthSection.appendChild(monthHeader);
+                        
+                        const monthTasksContainer = document.createElement('div');
+                        monthTasksContainer.className = 'items-container';
+                        
+                        tasksByMonth[monthYear].forEach(task => {
+                            monthTasksContainer.appendChild(createTaskElement(task));
+                        });
+                        
+                        monthSection.appendChild(monthTasksContainer);
+                        tasksContainer.appendChild(monthSection);
+                    });
+                } else {
+                    filteredTasks.forEach(task => {
+                        tasksContainer.appendChild(createTaskElement(task));
+                    });
+                }
+            }
+            
+            // Criar elemento de tarefa para exibição
+            function createTaskElement(task) {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'item-card';
+                
+                const date = new Date(task.dateTime);
+                const formattedDate = date.toLocaleDateString('pt-BR');
+                const formattedTime = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                
+                taskElement.innerHTML = `
+                    <div class="item-header">
+                        <div class="item-title">${task.title}</div>
+                        <div class="item-actions">
+                            <button class="item-action complete-task" data-id="${task.id}">
+                                <i class="fas ${task.completed ? 'fa-undo' : 'fa-check'}"></i>
+                            </button>
+                            <button class="item-action edit-task" data-id="${task.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="item-action delete-task" data-id="${task.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="item-meta">
+                        <span>${formattedDate} às ${formattedTime}</span>
+                        <span class="item-priority priority-${task.priority}">${task.priority}</span>
+                        <span>${task.subject}</span>
+                    </div>
+                    <div class="item-content">${task.description}</div>
+                `;
+                
+                if (task.completed) {
+                    taskElement.style.opacity = '0.7';
+                    taskElement.querySelector('.item-title').style.textDecoration = 'line-through';
+                }
+                
+                // Adicionar event listeners para ações
+                const completeBtn = taskElement.querySelector('.complete-task');
+                completeBtn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    const task = tasks.find(t => t.id === id);
+                    task.completed = !task.completed;
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                    renderTasks();
+                    
+                    // Se estivermos na view de estatísticas, atualizar os gráficos
+                    if (document.getElementById('stats-view').classList.contains('active')) {
+                        renderStats();
+                    }
+                });
+                
+                const editBtn = taskElement.querySelector('.edit-task');
+                editBtn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    const task = tasks.find(t => t.id === id);
+                    
+                    if (task) {
+                        fillTaskForm(task);
+                    }
+                });
+                
+                const deleteBtn = taskElement.querySelector('.delete-task');
+                deleteBtn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+                        tasks = tasks.filter(t => t.id !== id);
+                        localStorage.setItem('tasks', JSON.stringify(tasks));
+                        renderTasks();
+                        
+                        // Se estivermos na view de estatísticas, atualizar os gráficos
+                        if (document.getElementById('stats-view').classList.contains('active')) {
+                            renderStats();
+                        }
+                        
+                        showNotification('Tarefa excluída com sucesso!', 'success');
+                    }
+                });
+                
+                return taskElement;
+            }
+            
+            // Renderizar anotações
+            function renderNotes() {
+                notesContainer.innerHTML = '';
+                
+                // Filtrar anotações
+                let filteredNotes = notes;
+                
+                if (activeFilters.title) {
+                    filteredNotes = filteredNotes.filter(note => 
+                        note.title.toLowerCase().includes(activeFilters.title)
+                    );
+                }
+                
+                if (activeFilters.subjects.length > 0) {
+                    filteredNotes = filteredNotes.filter(note => 
+                        activeFilters.subjects.includes(note.subject)
+                    );
+                }
+                
+                if (activeFilters.tags) {
+                    filteredNotes = filteredNotes.filter(note => 
+                        note.tags.some(tag => 
+                            tag.toLowerCase().includes(activeFilters.tags)
+                        )
+                    );
+                }
+                
+                // Ordenar anotações conforme a opção selecionada
+                switch(currentSort) {
+                    case 'importance':
+                        // MODIFICADO: Ordenar por importância (rating) - maior número primeiro (5 = mais importante)
+                        filteredNotes.sort((a, b) => b.rating - a.rating);
+                        break;
+                    case 'date':
+                        // MODIFICADO: Ordenar por proximidade da data atual (mais próxima primeiro)
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        
+                        filteredNotes.sort((a, b) => {
+                            const dateA = new Date(a.date);
+                            const dateB = new Date(b.date);
+                            
+                            // Calcular a diferença em dias em relação à data atual
+                            const diffA = getDaysDifference(dateA, today);
+                            const diffB = getDaysDifference(dateB, today);
+                            
+                            return diffA - diffB;
+                        });
+                        break;
+                }
+                
+                if (filteredNotes.length === 0) {
+                    notesContainer.innerHTML = '<p>Nenhuma anotação encontrada. Tente ajustar os filtros ou clique em "Nova Anotação" para começar.</p>';
+                    return;
+                }
+                
+                filteredNotes.forEach(note => {
+                    const noteElement = document.createElement('div');
+                    noteElement.className = 'item-card';
+                    
+                    const date = new Date(note.date);
+                    const formattedDate = date.toLocaleDateString('pt-BR');
+                    
+                    // Gerar estrelas de classificação
+                    let stars = '';
+                    for (let i = 1; i <= 5; i++) {
+                        stars += `<span class="rating-star ${i <= note.rating ? 'active' : ''}">★</span>`;
+                    }
+                    
+                    // Gerar tags
+                    let tagsHtml = '';
+                    note.tags.forEach(tag => {
+                        if (tag) tagsHtml += `<span class="item-tag">${tag}</span>`;
+                    });
+                    
+                    noteElement.innerHTML = `
+                        <div class="item-header">
+                            <div class="item-title">${note.title}</div>
+                            <div class="item-actions">
+                                <button class="item-action edit-note" data-id="${note.id}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="item-action delete-note" data-id="${note.id}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="item-meta">
+                            <span>${formattedDate}</span>
+                            <span>${note.subject}</span>
+                        </div>
+                        <div class="importance-rating">
+                            ${stars}
+                        </div>
+                        <div class="item-content">${note.content}</div>
+                        <div class="item-tags">
+                            ${tagsHtml}
+                        </div>
+                    `;
+                    
+                    notesContainer.appendChild(noteElement);
+                });
+                
+                // Adicionar event listeners para ações
+                document.querySelectorAll('.edit-note').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        const note = notes.find(n => n.id === id);
+                        
+                        if (note) {
+                            // Preencher formulário com os dados da anotação
+                            document.getElementById('note-title').value = note.title;
+                            document.getElementById('note-content').value = note.content;
+                            document.getElementById('note-date').value = note.date;
+                            document.getElementById('note-subject').value = note.subject;
+                            document.getElementById('note-tags').value = note.tags.join(', ');
+                            noteIdInput.value = note.id;
+                            
+                            // Definir la classificação (estrelas)
+                            const stars = noteRatingContainer.querySelectorAll('.rating-star');
+                            stars.forEach((star, index) => {
+                                if (index < note.rating) star.classList.add('active');
+                                else star.classList.remove('active');
+                            });
+                            
+                            // Alterar o formulário para modo de edição
+                            noteFormTitle.textContent = 'Editar Anotação';
+                            noteForm.style.display = 'block';
+                            cancelEditBtn.style.display = 'inline-block';
+                            
+                            // Rolar para o formulário
+                            noteForm.scrollIntoView({ behavior: 'smooth' });
+                        }
+                    });
+                });
+                
+                document.querySelectorAll('.delete-note').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        if (confirm('Tem certeza que deseja excluir esta anotação?')) {
+                            notes = notes.filter(n => n.id !== id);
+                            localStorage.setItem('notes', JSON.stringify(notes));
+                            renderNotes();
+                            updateSubjectsList(); // Atualizar a lista de disciplinas
+                            showNotification('Anotação excluída com sucesso!', 'success');
+                        }
+                    });
+                });
+            }
+            
+            // Inicializar renderização
+            renderTasks();
+            renderNotes();
+            updateSubjectsList(); // Inicializar a lista de disciplinas
+        });
+    </script>
+</body>
+</html>
